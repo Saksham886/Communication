@@ -85,13 +85,15 @@
 
 <!-- SHADOW -->
 <section id="shadow">
+  <style>.btn.on{background:var(--accent2);color:#fff;border-color:var(--accent2)}</style>
   <div class="card">
     <h2>Shadowing player</h2>
-    <p class="muted">Paste a YouTube link of clear English speech (1–2 minutes is ideal).</p>
-    <input type="text" id="ytUrl" placeholder="https://www.youtube.com/watch?v=...">
-    <button class="btn" id="loadVid">Load video</button>
+    <p class="muted">Choose a source. New clips load automatically, so just press play and shadow.</p>
+    <div class="row" id="sourceBtns"></div>
     <div id="playerWrap"><div id="player"></div></div>
     <div class="row">
+      <button class="btn ghost" id="prevVid">⏮️ Previous</button>
+      <button class="btn" id="nextVid">⏭️ Next clip</button>
       <button class="btn ghost" data-rate="0.75">🐢 0.75×</button>
       <button class="btn ghost" data-rate="1">1×</button>
       <button class="btn ghost" id="back5">⏪ Back 5s</button>
@@ -99,6 +101,11 @@
       <button class="btn alt" id="repeatA">🔁 Repeat from mark</button>
     </div>
     <p class="muted" id="vidMsg"></p>
+    <details style="margin-top:10px">
+      <summary class="muted" style="cursor:pointer">Have your own video? Paste a YouTube link</summary>
+      <input type="text" id="ytUrl" placeholder="https://www.youtube.com/watch?v=...">
+      <button class="btn ghost" id="loadVid">Load video</button>
+    </details>
   </div>
 
   <div class="card">
@@ -108,18 +115,9 @@
       <li>Play it again and speak <b>at the same time</b> as the speaker. Copy the speed, pauses and tone.</li>
       <li>Repeat 2–3 times with the transcript, then 2–3 times without it.</li>
       <li>Too fast? Use 0.75× speed, then move to 1×.</li>
+      <li>Too long? Mark a 30-second part and use "Repeat from mark".</li>
       <li>Use the <b>same clip for 4–5 days</b>. Repetition builds fluency.</li>
     </ol>
-  </div>
-
-  <div class="card">
-    <h2>Where to find good clips</h2>
-    <ul>
-      <li><a href="https://www.bbc.co.uk/learningenglish" target="_blank" rel="noopener">BBC Learning English</a>: short, clear lessons</li>
-      <li><a href="https://learningenglish.voanews.com" target="_blank" rel="noopener">VOA Learning English</a>: slower news English</li>
-      <li><a href="https://www.ted.com/talks" target="_blank" rel="noopener">TED Talks</a>: presentations with transcripts</li>
-      <li><a href="https://ed.ted.com" target="_blank" rel="noopener">TED-Ed</a>: short animated lessons</li>
-    </ul>
   </div>
 </section>
 
@@ -234,28 +232,80 @@ document.querySelectorAll('[data-run]').forEach(b=>{
 document.getElementById('stopTimer').onclick=()=>{clearInterval(tInt);queue=[];pEl.textContent='Stopped';};
 
 /* ---------- YouTube shadowing player ---------- */
-let player=null,apiReady=false,markTime=0;
+
+// Channels whose latest videos load automatically.
+// To add a channel, copy a line and put in its channel ID (starts with "UC").
+const CHANNELS=[
+  {name:"BBC Learning English", level:"Beginner", id:"UCHaHD477h-FeBbVh9Sh7syA"},
+  {name:"TED-Ed",               level:"Intermediate", id:"UCsooa4yRKGN_zEE8iknghZA"},
+  {name:"TED",                  level:"Advanced", id:"UCAuUUnT6oDeKwE6v1NGQxug"}
+];
+
+// YOUR picks: paste YouTube links between the quotes, separated by commas.
+// Leave empty [] to hide the "Clip of the week" button.
+const MY_CLIPS=[
+  // "https://www.youtube.com/watch?v=XXXXXXXXXXX",
+];
+
+let player=null,apiReady=false,markTime=0,pending=null;
 const vidMsg=document.getElementById('vidMsg');
 const tag=document.createElement('script');tag.src='https://www.youtube.com/iframe_api';document.head.appendChild(tag);
-window.onYouTubeIframeAPIReady=()=>{apiReady=true;};
+window.onYouTubeIframeAPIReady=()=>{apiReady=true;if(pending){pending();pending=null;}};
+
 function ytId(url){
-  const m=url.match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([A-Za-z0-9_-]{11})/);
-  return m?m[1]:(/^[A-Za-z0-9_-]{11}$/.test(url.trim())?url.trim():null);
+  const m=String(url).match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([A-Za-z0-9_-]{11})/);
+  return m?m[1]:(/^[A-Za-z0-9_-]{11}$/.test(String(url).trim())?String(url).trim():null);
 }
+
+// src = a playlist ID (text) or a list of video IDs (array)
+function show(src,label){
+  const run=()=>{
+    markTime=0;vidMsg.textContent='Now playing from: '+label;
+    if(player&&player.loadPlaylist){
+      Array.isArray(src)?player.loadPlaylist(src):player.loadPlaylist({listType:'playlist',list:src});
+    }else{
+      const pv={rel:0,playsinline:1},cfg={playerVars:pv};
+      if(Array.isArray(src)){cfg.videoId=src[0];if(src.length>1)pv.playlist=src.slice(1).join(',');}
+      else{pv.listType='playlist';pv.list=src;}
+      player=new YT.Player('player',cfg);
+    }
+  };
+  apiReady?run():pending=run;
+}
+
+// Build the source buttons
+const sources=[];
+const myIds=MY_CLIPS.map(ytId).filter(Boolean);
+if(myIds.length)sources.push({name:'⭐ Clip of the week',run:()=>show(myIds,'Clip of the week')});
+CHANNELS.forEach(c=>sources.push({
+  name:c.name+' · '+c.level,
+  run:()=>show('UU'+c.id.slice(2),c.name)   // "UU..." = that channel's latest uploads
+}));
+const srcBox=document.getElementById('sourceBtns');
+srcBox.innerHTML=sources.map((s,i)=>`<button class="btn ghost" data-src="${i}">${s.name}</button>`).join('');
+function pick(i){
+  srcBox.querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.src===i));
+  sources[i].run();
+}
+srcBox.querySelectorAll('button').forEach(b=>b.onclick=()=>pick(+b.dataset.src));
+if(sources.length)pick(0);   // load the first source automatically
+
+// Own link
 document.getElementById('loadVid').onclick=()=>{
   const id=ytId(document.getElementById('ytUrl').value);
   if(!id){vidMsg.textContent='That does not look like a YouTube link. Please check it.';return;}
-  if(!apiReady){vidMsg.textContent='Player is still loading. Try again in a second.';return;}
-  vidMsg.textContent='';markTime=0;
-  if(player){player.loadVideoById(id);}
-  else{player=new YT.Player('player',{videoId:id,playerVars:{rel:0,playsinline:1}});}
+  srcBox.querySelectorAll('button').forEach(b=>b.classList.remove('on'));
+  show([id],'your link');
 };
-function need(){if(!player||!player.getCurrentTime){vidMsg.textContent='Load a video first.';return false;}return true;}
+
+// Controls
+function need(){if(!player||!player.getCurrentTime){vidMsg.textContent='Video is still loading…';return false;}return true;}
+document.getElementById('nextVid').onclick=()=>{if(need()){player.nextVideo();markTime=0;}};
+document.getElementById('prevVid').onclick=()=>{if(need()){player.previousVideo();markTime=0;}};
 document.querySelectorAll('[data-rate]').forEach(b=>b.onclick=()=>{if(need()){player.setPlaybackRate(parseFloat(b.dataset.rate));vidMsg.textContent='Speed: '+b.dataset.rate+'×';}});
 document.getElementById('back5').onclick=()=>{if(need())player.seekTo(Math.max(0,player.getCurrentTime()-5),true);};
 document.getElementById('markA').onclick=()=>{if(need()){markTime=player.getCurrentTime();vidMsg.textContent='Start marked at '+fmt(Math.floor(markTime));}};
 document.getElementById('repeatA').onclick=()=>{if(need()){player.seekTo(markTime,true);player.playVideo();}};
-
 /* ---------- Recorder ---------- */
 let rec=null,chunks=[],stream=null,count=0;
 const recStart=document.getElementById('recStart'),recStop=document.getElementById('recStop'),recStatus=document.getElementById('recStatus');
