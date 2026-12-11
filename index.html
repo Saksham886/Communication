@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SpeakDaily – Free English Speaking Practice</title>
+<style>
+  :root{--bg:#f6f4ef;--card:#fff;--ink:#1f2937;--muted:#6b7280;--accent:#d9480f;--accent2:#1c7ed6;--line:#e5e1d8}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
+  header{background:var(--ink);color:#fff;padding:28px 20px;text-align:center}
+  header h1{margin:0;font-size:1.9rem}
+  header p{margin:6px 0 0;color:#d1d5db}
+  nav{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;padding:14px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+  nav button{border:1px solid var(--line);background:#fff;padding:9px 16px;border-radius:999px;font-size:.95rem;cursor:pointer}
+  nav button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+  main{max-width:820px;margin:0 auto;padding:20px}
+  section{display:none}
+  section.active{display:block}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:18px}
+  h2{margin-top:0;font-size:1.3rem}
+  .topic{font-size:1.5rem;font-weight:600;margin:14px 0;min-height:2.2em}
+  .cat{display:inline-block;font-size:.8rem;background:#fff4e6;color:var(--accent);padding:3px 10px;border-radius:999px}
+  button.btn{background:var(--accent);color:#fff;border:0;padding:10px 18px;border-radius:10px;font-size:1rem;cursor:pointer;margin:4px 4px 4px 0}
+  button.btn.alt{background:var(--accent2)}
+  button.btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  button.btn:disabled{opacity:.5;cursor:not-allowed}
+  select,input[type=text]{padding:10px;border:1px solid var(--line);border-radius:10px;font-size:1rem;width:100%;margin:6px 0}
+  .timer{font-size:3rem;font-weight:700;font-variant-numeric:tabular-nums;text-align:center;margin:10px 0 2px}
+  .phase{text-align:center;color:var(--muted);margin-bottom:10px}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  #playerWrap{position:relative;padding-top:56.25%;background:#000;border-radius:10px;overflow:hidden;margin:12px 0}
+  #playerWrap>div,#playerWrap iframe{position:absolute;inset:0;width:100%;height:100%}
+  ol li,ul li{margin-bottom:6px}
+  .check label{display:flex;gap:10px;align-items:center;padding:10px;border-bottom:1px solid var(--line);cursor:pointer}
+  .check input{width:20px;height:20px}
+  .muted{color:var(--muted);font-size:.9rem}
+  a{color:var(--accent2)}
+  .recDot{display:inline-block;width:12px;height:12px;border-radius:50%;background:#e03131;margin-right:6px;animation:blink 1s infinite}
+  @keyframes blink{50%{opacity:.2}}
+  footer{text-align:center;color:var(--muted);font-size:.85rem;padding:30px 20px}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🎙️ SpeakDaily</h1>
+  <p>Free English speaking practice you can do alone, every day</p>
+</header>
+
+<nav>
+  <button class="active" data-tab="speak">🗣️ Speak</button>
+  <button data-tab="shadow">🎧 Shadow</button>
+  <button data-tab="record">⏺️ Record</button>
+  <button data-tab="daily">✅ Daily Plan</button>
+</nav>
+
+<main>
+
+<!-- SPEAK -->
+<section id="speak" class="active">
+  <div class="card">
+    <h2>Get a speaking topic</h2>
+    <label class="muted">Category</label>
+    <select id="catSelect"></select>
+    <div><span class="cat" id="topicCat">Ready?</span></div>
+    <div class="topic" id="topicText">Press "New topic" to begin.</div>
+    <button class="btn" id="newTopic">🎲 New topic</button>
+  </div>
+
+  <div class="card">
+    <h2>Practice timer</h2>
+    <p class="muted"><b>4/3/2 method:</b> Talk about the same topic for 4 minutes, then 3, then 2. Each round gets faster and smoother.</p>
+    <div class="timer" id="timer">0:00</div>
+    <div class="phase" id="phase">Choose a timer</div>
+    <div class="row" style="justify-content:center">
+      <button class="btn ghost" data-run="prep">1-min plan</button>
+      <button class="btn ghost" data-run="talk2">2-min talk</button>
+      <button class="btn" data-run="432">Start 4/3/2</button>
+      <button class="btn alt" id="stopTimer">Stop</button>
+    </div>
+    <p class="muted" style="margin-top:14px"><b>Talk structure:</b> Hook → Point 1 + example → Point 2 + example → Point 3 + example → Conclusion</p>
+  </div>
+</section>
+
+<!-- SHADOW -->
+<section id="shadow">
+  <div class="card">
+    <h2>Shadowing player</h2>
+    <p class="muted">Paste a YouTube link of clear English speech (1–2 minutes is ideal).</p>
+    <input type="text" id="ytUrl" placeholder="https://www.youtube.com/watch?v=...">
+    <button class="btn" id="loadVid">Load video</button>
+    <div id="playerWrap"><div id="player"></div></div>
+    <div class="row">
+      <button class="btn ghost" data-rate="0.75">🐢 0.75×</button>
+      <button class="btn ghost" data-rate="1">1×</button>
+      <button class="btn ghost" id="back5">⏪ Back 5s</button>
+      <button class="btn ghost" id="markA">📍 Mark start</button>
+      <button class="btn alt" id="repeatA">🔁 Repeat from mark</button>
+    </div>
+    <p class="muted" id="vidMsg"></p>
+  </div>
+
+  <div class="card">
+    <h2>How to shadow</h2>
+    <ol>
+      <li>Listen once while reading the transcript (YouTube: <i>⋯ → Show transcript</i>).</li>
+      <li>Play it again and speak <b>at the same time</b> as the speaker. Copy the speed, pauses and tone.</li>
+      <li>Repeat 2–3 times with the transcript, then 2–3 times without it.</li>
+      <li>Too fast? Use 0.75× speed, then move to 1×.</li>
+      <li>Use the <b>same clip for 4–5 days</b>. Repetition builds fluency.</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h2>Where to find good clips</h2>
+    <ul>
+      <li><a href="https://www.bbc.co.uk/learningenglish" target="_blank" rel="noopener">BBC Learning English</a>: short, clear lessons</li>
+      <li><a href="https://learningenglish.voanews.com" target="_blank" rel="noopener">VOA Learning English</a>: slower news English</li>
+      <li><a href="https://www.ted.com/talks" target="_blank" rel="noopener">TED Talks</a>: presentations with transcripts</li>
+      <li><a href="https://ed.ted.com" target="_blank" rel="noopener">TED-Ed</a>: short animated lessons</li>
+    </ul>
+  </div>
+</section>
+
+<!-- RECORD -->
+<section id="record">
+  <div class="card">
+    <h2>Record yourself</h2>
+    <p class="muted">Your recording stays on your device. Nothing is uploaded.</p>
+    <div class="row">
+      <button class="btn" id="recStart">⏺️ Start recording</button>
+      <button class="btn alt" id="recStop" disabled>⏹️ Stop</button>
+    </div>
+    <p id="recStatus" class="muted"></p>
+    <div id="recList"></div>
+  </div>
+  <div class="card">
+    <h2>Review checklist</h2>
+    <ul>
+      <li>Did I speak without long pauses?</li>
+      <li>How many "umm" / "like" fillers did I use?</li>
+      <li>Was my speed comfortable (not too fast)?</li>
+      <li>Was my structure clear: hook, points, conclusion?</li>
+      <li>Did I use any new phrases?</li>
+    </ul>
+    <p class="muted">Tip: Before listening, rate yourself from 1 to 10. After listening, rate again. Most people do better than they think!</p>
+  </div>
+</section>
+
+<!-- DAILY -->
+<section id="daily">
+  <div class="card check">
+    <h2>Today's 45-minute routine</h2>
+    <div id="checklist"></div>
+    <button class="btn ghost" id="resetDay" style="margin-top:12px">Reset for a new day</button>
+  </div>
+  <div class="card">
+    <h2>Golden rules</h2>
+    <ol>
+      <li>Daily practice beats long sessions once a week.</li>
+      <li>Speak out loud. Thinking in English is not enough.</li>
+      <li>Repeat the same material. Repetition builds fluency.</li>
+      <li>Mistakes are normal. Fluency comes first, accuracy follows.</li>
+    </ol>
+  </div>
+</section>
+
+</main>
+
+<footer>Made to help everyone speak English with confidence. Share it with a friend! 💬</footer>
+
+<script>
+/* ---------- Tabs ---------- */
+document.querySelectorAll('nav button').forEach(b=>{
+  b.onclick=()=>{
+    document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));
+    document.querySelectorAll('section').forEach(s=>s.classList.remove('active'));
+    b.classList.add('active');
+    document.getElementById(b.dataset.tab).classList.add('active');
+  };
+});
+
+/* ---------- Topics ---------- */
+const TOPICS={
+  "About you":["Introduce yourself","Describe your daily routine","Talk about your hometown","Describe your best friend","A memorable day in your life","Your goals for next year","A skill you want to learn","Your favourite food and how to make it","A person who inspires you","Your favourite place to relax"],
+  "Opinions":["Is social media good or bad?","Should students have part-time jobs?","City life vs village life","Online learning vs classroom learning","Is money important for happiness?","Should mobile phones be banned in schools?","Is AI helpful or harmful?","Should everyone learn to cook?","Is it better to work for a company or yourself?","Are exams the best way to test students?"],
+  "Explain something":["Explain how to use your favourite app","Describe a film or book you liked","Explain a recent news story","Describe a festival in your region","Explain your field of study or work","Give directions to a famous place in your city","Explain how to stay healthy","Describe how to plan a trip"],
+  "Role play":["Job interview: Tell me about yourself","Complain politely about a faulty product","Ask your boss for two days of leave","Order food at a restaurant","Explain a mistake you made at work","Convince a friend to join a gym","Negotiate the price of a second-hand phone"],
+  "Presentation":["Present a business idea in 3 minutes","Teach a topic you know well","Give a short motivational talk","Present the benefits of reading","Pitch your college or city to a tourist","Present a solution to traffic problems"]
+};
+const catSelect=document.getElementById('catSelect');
+catSelect.innerHTML='<option value="all">All categories</option>'+Object.keys(TOPICS).map(c=>`<option>${c}</option>`).join('');
+document.getElementById('newTopic').onclick=()=>{
+  const cats=catSelect.value==='all'?Object.keys(TOPICS):[catSelect.value];
+  const cat=cats[Math.floor(Math.random()*cats.length)];
+  const list=TOPICS[cat];
+  document.getElementById('topicCat').textContent=cat;
+  document.getElementById('topicText').textContent=list[Math.floor(Math.random()*list.length)];
+};
+
+/* ---------- Timer ---------- */
+let tInt=null,queue=[];
+const tEl=document.getElementById('timer'),pEl=document.getElementById('phase');
+function beep(){
+  try{
+    const ctx=new (window.AudioContext||window.webkitAudioContext)();
+    const o=ctx.createOscillator(),g=ctx.createGain();
+    o.connect(g);g.connect(ctx.destination);o.frequency.value=880;
+    g.gain.setValueAtTime(.3,ctx.currentTime);
+    o.start();o.stop(ctx.currentTime+.4);
+  }catch(e){}
+}
+function fmt(s){return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+function runQueue(){
+  if(!queue.length){pEl.textContent='Done! Great work 🎉';return;}
+  const [secs,label]=queue.shift();
+  let left=secs;tEl.textContent=fmt(left);pEl.textContent=label;
+  tInt=setInterval(()=>{
+    left--;tEl.textContent=fmt(left);
+    if(left<=0){clearInterval(tInt);beep();setTimeout(runQueue,1500);}
+  },1000);
+}
+document.querySelectorAll('[data-run]').forEach(b=>{
+  b.onclick=()=>{
+    clearInterval(tInt);
+    const k=b.dataset.run;
+    queue=k==='prep'?[[60,'Plan your talk']]
+      :k==='talk2'?[[120,'Speak!']]
+      :[[60,'Plan your talk'],[240,'Round 1: 4 minutes'],[180,'Round 2: 3 minutes, same topic'],[120,'Round 3: 2 minutes, same topic']];
+    runQueue();
+  };
+});
+document.getElementById('stopTimer').onclick=()=>{clearInterval(tInt);queue=[];pEl.textContent='Stopped';};
+
+/* ---------- YouTube shadowing player ---------- */
+let player=null,apiReady=false,markTime=0;
+const vidMsg=document.getElementById('vidMsg');
+const tag=document.createElement('script');tag.src='https://www.youtube.com/iframe_api';document.head.appendChild(tag);
+window.onYouTubeIframeAPIReady=()=>{apiReady=true;};
+function ytId(url){
+  const m=url.match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([A-Za-z0-9_-]{11})/);
+  return m?m[1]:(/^[A-Za-z0-9_-]{11}$/.test(url.trim())?url.trim():null);
+}
+document.getElementById('loadVid').onclick=()=>{
+  const id=ytId(document.getElementById('ytUrl').value);
+  if(!id){vidMsg.textContent='That does not look like a YouTube link. Please check it.';return;}
+  if(!apiReady){vidMsg.textContent='Player is still loading. Try again in a second.';return;}
+  vidMsg.textContent='';markTime=0;
+  if(player){player.loadVideoById(id);}
+  else{player=new YT.Player('player',{videoId:id,playerVars:{rel:0,playsinline:1}});}
+};
+function need(){if(!player||!player.getCurrentTime){vidMsg.textContent='Load a video first.';return false;}return true;}
+document.querySelectorAll('[data-rate]').forEach(b=>b.onclick=()=>{if(need()){player.setPlaybackRate(parseFloat(b.dataset.rate));vidMsg.textContent='Speed: '+b.dataset.rate+'×';}});
+document.getElementById('back5').onclick=()=>{if(need())player.seekTo(Math.max(0,player.getCurrentTime()-5),true);};
+document.getElementById('markA').onclick=()=>{if(need()){markTime=player.getCurrentTime();vidMsg.textContent='Start marked at '+fmt(Math.floor(markTime));}};
+document.getElementById('repeatA').onclick=()=>{if(need()){player.seekTo(markTime,true);player.playVideo();}};
+
+/* ---------- Recorder ---------- */
+let rec=null,chunks=[],stream=null,count=0;
+const recStart=document.getElementById('recStart'),recStop=document.getElementById('recStop'),recStatus=document.getElementById('recStatus');
+recStart.onclick=async()=>{
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    rec=new MediaRecorder(stream);chunks=[];
+    rec.ondataavailable=e=>chunks.push(e.data);
+    rec.onstop=()=>{
+      const blob=new Blob(chunks,{type:rec.mimeType||'audio/webm'});
+      const url=URL.createObjectURL(blob);count++;
+      const div=document.createElement('div');div.style.margin='12px 0';
+      div.innerHTML=`<b>Recording ${count}</b> <span class="muted">(${new Date().toLocaleTimeString()})</span><br>
+        <audio controls src="${url}" style="width:100%"></audio>
+        <a href="${url}" download="my-speaking-${count}.webm">⬇️ Download</a>`;
+      document.getElementById('recList').prepend(div);
+      stream.getTracks().forEach(t=>t.stop());
+    };
+    rec.start();
+    recStatus.innerHTML='<span class="recDot"></span>Recording… speak now';
+    recStart.disabled=true;recStop.disabled=false;
+  }catch(e){recStatus.textContent='Microphone not available. Please allow microphone access in your browser.';}
+};
+recStop.onclick=()=>{
+  if(rec&&rec.state!=='inactive')rec.stop();
+  recStatus.textContent='Saved below. Listen and review!';
+  recStart.disabled=false;recStop.disabled=true;
+};
+
+/* ---------- Daily checklist ---------- */
+const TASKS=["10 min: Listen and note useful phrases","10 min: Shadowing (same clip all week)","5 min: Read aloud","10 min: 4/3/2 self-talk on one topic","10 min: Record a 2-min talk and review it"];
+let done=[];
+try{done=JSON.parse(localStorage.getItem('speakdaily')||'[]');}catch(e){}
+function drawList(){
+  document.getElementById('checklist').innerHTML=TASKS.map((t,i)=>
+    `<label><input type="checkbox" data-i="${i}" ${done.includes(i)?'checked':''}> ${t}</label>`).join('');
+  document.querySelectorAll('#checklist input').forEach(c=>c.onchange=()=>{
+    const i=+c.dataset.i;
+    done=c.checked?[...new Set([...done,i])]:done.filter(x=>x!==i);
+    try{localStorage.setItem('speakdaily',JSON.stringify(done));}catch(e){}
+  });
+}
+drawList();
+document.getElementById('resetDay').onclick=()=>{done=[];try{localStorage.removeItem('speakdaily');}catch(e){}drawList();};
+</script>
+</body>
+</html>
